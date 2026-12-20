@@ -1,5 +1,5 @@
-import { handoffFacts } from './src/handoff.mjs'
-import { MIN } from './src/model.mjs'
+import { handoffFacts } from './handoff.mjs'
+import { MIN } from '../../main/model.mjs'
 
 const instructions = `Prepare a shift handoff for registration staff using only this simulated board.
 Rank every desk exactly once in the order the incoming clerk should review it. Weigh open city

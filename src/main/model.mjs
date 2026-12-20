@@ -137,16 +137,33 @@ export function seed(previous = {}) {
           k === 5
             ? ['Daily limit reached.', 'Puno na ang mga slot ngayon.', 'Puno na ang mga slot karon.']
             : ['', '', ''],
+        hold: null,
         revision: 0,
       }
     }
   })
   return data
 }
+// A hold is a same-day pause (full, or closed for a while). It sits on top of
+// the report, so lifting it restores the cutoff and doctor, and never touches
+// the regular hours.
+export const activeHold = (r, now) => (r.hold && (r.hold.until == null || now < r.hold.until) ? r.hold : null)
+function validHold(hold, at) {
+  if (!hold || typeof hold !== 'object' || Object.keys(hold).some((k) => !['kind', 'until'].includes(k)))
+    return false
+  if (hold.until == null) return ['full', 'closed'].includes(hold.kind)
+  return (
+    hold.kind === 'closed' &&
+    Number.isSafeInteger(hold.until) &&
+    hold.until % MIN === 0 &&
+    hold.until > at &&
+    hold.until <= 18 * 60 * MIN
+  )
+}
 export function status(f, s, r, now) {
   if (now >= closeTime(f, s)) return 6
   if (r.state === 'pending') return 4
-  if (r.state === 'off' || (r.cutoff != null && now >= r.cutoff)) return 5
+  if (r.state === 'off' || activeHold(r, now) || (r.cutoff != null && now >= r.cutoff)) return 5
   return r.crowd != null && now - r.crowdAt < 120 * MIN ? r.crowd : 3
 }
 export function applyUpdate(r, patch, at) {
@@ -155,10 +172,14 @@ export function applyUpdate(r, patch, at) {
     typeof patch !== 'object' ||
     Array.isArray(patch) ||
     !Object.keys(patch).length ||
-    Object.keys(patch).some((k) => !['state', 'doctor', 'notes', 'crowd', 'cutoff'].includes(k))
+    Object.keys(patch).some((k) => !['state', 'doctor', 'notes', 'crowd', 'cutoff', 'hold'].includes(k))
   )
     throw Error('Invalid fields')
   const next = { ...r, ...patch, updatedAt: at, revision: r.revision + 1 }
+  if (patch.hold != null && (next.state !== 'on' || !validHold(patch.hold, at)))
+    throw Error('Check the pause and reopening time')
+  // Confirming or closing a service replaces any earlier pause.
+  if ('state' in patch && !patch.hold) next.hold = null
   if ('cutoff' in patch) {
     if (
       next.state !== 'on' ||

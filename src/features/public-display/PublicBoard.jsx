@@ -10,8 +10,9 @@ import {
   ArrowLeft,
   Phone,
 } from 'lucide-react'
-import { clock, facilities, services, status, needsDoctor } from './model.mjs'
-import { Badge, age, langs, names } from './ui'
+import { activeHold, clock, facilities, services, status, needsDoctor } from '../../main/model.mjs'
+import { holdText } from '../staff-quick-updates/hold.mjs'
+import { Badge, age, langs, names } from '../../main/ui'
 const order = Object.keys(services)
 export default function PublicBoard({ board }) {
   const [index, select] = useState(0)
@@ -163,6 +164,9 @@ export default function PublicBoard({ board }) {
               </small>
             </div>
             <div className="deskContact">
+              {f.level === 5 && activeHold(f.r, now) && (
+                <span>{holdText(activeHold(f.r, now), t)}</span>
+              )}
               {f.level < 4 && f.r.cutoff && (
                 <span>
                   {t('Register before ', 'Magparehistro bago ', 'Pagparehistro sa dili pa ')}

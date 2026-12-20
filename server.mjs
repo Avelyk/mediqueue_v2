@@ -1,12 +1,12 @@
-import { emptyOperations, summarize, requestCheck, feedback, recordChange } from './src/operations.mjs'
+import { emptyOperations, summarize, requestCheck, feedback, recordChange } from './src/main/operations.mjs'
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, writeFileSync, renameSync, statSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { resolve, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { facilities, seed, applyUpdate, closeTime, START, MIN } from './src/model.mjs'
-import { handoffSnapshot } from './src/handoff.mjs'
-import { createHandoffAssistant } from './gemini.mjs'
+import { facilities, seed, applyUpdate, closeTime, START, MIN } from './src/main/model.mjs'
+import { handoffSnapshot } from './src/features/shift-handoff/handoff.mjs'
+import { createHandoffAssistant } from './src/features/shift-handoff/gemini.mjs'
 
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const port = Number(process.env.PORT || 4322)
@@ -143,18 +143,13 @@ export const app = createServer(async (req, res) => {
     const cookie = (value, duration) =>
       res.setHeader(
         'Set-Cookie',
-        (isCity ? 'mq_city=' : 'mq=') +
-          value +
-          '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' +
-          duration,
+        (isCity ? 'mq_city=' : 'mq=') + value + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + duration,
       )
     if (path === '/api/login' || path === '/api/city/login') {
       while (attempts.length && attempts[0] < Date.now() - MIN) attempts.shift()
       if (attempts.length >= 8) return send(429, { error: 'Please retry in one minute.' })
       if (
-        isCity
-          ? input.pin !== '7310'
-          : !facilities.some((f) => f.id === input.id) || input.pin !== '2468'
+        isCity ? input.pin !== '7310' : !facilities.some((f) => f.id === input.id) || input.pin !== '2468'
       ) {
         attempts.push(Date.now())
         return send(401, { error: 'Incorrect demo PIN.' })
@@ -174,8 +169,7 @@ export const app = createServer(async (req, res) => {
     if (isCity && !cityAccess) return send(403, { error: 'Sign in to the city dashboard.' })
     if (path !== '/api/feedback' && !isCity && (!desk || input.id !== desk))
       return send(403, { error: 'Sign in to this facility again.' })
-    if (input.start !== db.start)
-      return send(409, { error: 'The demo day changed. Refresh and try again.' })
+    if (input.start !== db.start) return send(409, { error: 'The demo day changed. Refresh and try again.' })
     if (path === '/api/city/reset') {
       commit(fresh())
       votes.clear()
@@ -186,13 +180,13 @@ export const app = createServer(async (req, res) => {
       if (Object.keys(input).some((k) => !['id', 'start', 'version'].includes(k)))
         return send(400, { error: 'Invalid handoff fields.' })
       const current = handoffSnapshot(db, desk, stamp)
-      const changed = () => send(409, { error: 'The board changed. Review the latest reports and try again.' })
+      const changed = () =>
+        send(409, { error: 'The board changed. Review the latest reports and try again.' })
       if (input.version !== current.version) return changed()
       const result = await assistant.generate(desk, current, stamp)
       if (sessions.get(token) !== user || user.expires <= Date.now())
         return send(403, { error: 'Sign in to this facility again.' })
-      if (day() !== db.date || handoffSnapshot(db, desk, now()).version !== current.version)
-        return changed()
+      if (day() !== db.date || handoffSnapshot(db, desk, now()).version !== current.version) return changed()
       return send(result.code ?? 200, result)
     }
     const working = structuredClone(db)
@@ -209,8 +203,7 @@ export const app = createServer(async (req, res) => {
       // Bound bursts without recording any visitor identifier.
       const key = row.key + '/' + current.revision
       const recent = (votes.get(key) || []).filter((t) => stamp - t < MIN)
-      if (recent.length >= 12)
-        return send(429, { error: 'Please wait a minute before responding again.' })
+      if (recent.length >= 12) return send(429, { error: 'Please wait a minute before responding again.' })
       feedback(working.ops, row, input.answer, stamp)
       commit(working)
       votes.set(key, [...recent, stamp])
@@ -237,6 +230,9 @@ export const app = createServer(async (req, res) => {
       (input.patch.cutoff > closeTime(f, input.service) || input.patch.cutoff <= stamp)
     )
       return send(409, { error: 'Choose a future cutoff within service hours.' })
+    const reopening = input.patch.hold?.until
+    if (reopening != null && (reopening > closeTime(f, input.service) || reopening <= stamp))
+      return send(409, { error: 'Choose a reopening time within service hours.' })
     working.data[desk][input.service] = next
     if (input.verify && (!row.request || at < row.request.at))
       return send(409, { error: 'Review the latest verification request.' })
@@ -248,4 +244,6 @@ export const app = createServer(async (req, res) => {
       error: e instanceof SyntaxError ? 'Invalid JSON' : e.code ? 'Cannot save changes.' : e.message,
     })
   }
-}).listen(port, '127.0.0.1', () => console.log('MediQueue is running at http://127.0.0.1:' + app.address().port))
+}).listen(port, '127.0.0.1', () =>
+  console.log('MediQueue is running at http://127.0.0.1:' + app.address().port),
+)

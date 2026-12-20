@@ -12,7 +12,7 @@ import {
   START,
   MIN,
   closeTime,
-} from '../src/model.mjs'
+} from '../src/main/model.mjs'
 
 const f = facilities[0]
 const r = seed().carmen.general

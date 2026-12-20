@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowRight, Copy, History, ShieldCheck, Sparkles } from 'lucide-react'
-import { clock, labels, MIN, services, status } from './model.mjs'
-import { Badge, Modal } from './ui'
-import { request } from './useBoard'
+import { clock, labels, MIN, services, status } from '../../main/model.mjs'
+import { Badge, Modal } from '../../main/ui'
+import { request } from '../../main/useBoard'
+import { holdText } from '../staff-quick-updates/hold.mjs'
 import './handoff.css'
 
 function deskFacts(row, now) {
@@ -10,6 +11,7 @@ function deskFacts(row, now) {
   const facts = []
   if (row.requestAt) facts.push('City check requested at ' + clock(row.requestAt))
   if (row.level === 4) facts.push('Awaiting confirmation today')
+  else if (row.hold) facts.push(holdText(row.hold))
   else if (row.level === 5 && !row.cutoff) facts.push('Marked unavailable today')
   else if (row.cutoff && now >= row.cutoff) facts.push('Registration ended at ' + clock(row.cutoff))
   else {

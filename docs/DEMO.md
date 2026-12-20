@@ -28,7 +28,7 @@ If a request disappears from Sent, open Resolved. A newly verified service can r
 
 ## Optional shift change
 
-Launch with [the Gemini setup](README.md#staff-shift-handoff) before presenting. Pause just after the city requests an update. In Staff portal, choose **Shift handoff → Generate with Gemini**. Show how the incoming clerk can compare a suggested first check with the underlying city request and line history. Choose **Verify report** to continue the staff demonstration. After publishing, reopen **Shift handoff** to show how the line changed and when the city check was completed. The timestamped history also works without a key.
+Launch with [the Gemini setup](../README.md#staff-shift-handoff) before presenting. Pause just after the city requests an update. In Staff portal, choose **Shift handoff → Generate with Gemini**. Show how the incoming clerk can compare a suggested first check with the underlying city request and line history. Choose **Verify report** to continue the staff demonstration. After publishing, reopen **Shift handoff** to show how the line changed and when the city check was completed. The timestamped history also works without a key.
 
 ## The offer to a city health office
 

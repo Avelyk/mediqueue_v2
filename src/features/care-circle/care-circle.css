@@ -1,0 +1,20 @@
+.careMessage {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f2f8f6;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.carePrivacy {
+  display: flex;
+  gap: 9px;
+  font-size: 14px;
+}
+.carePrivacy svg {
+  width: 20px;
+  color: var(--teal);
+}

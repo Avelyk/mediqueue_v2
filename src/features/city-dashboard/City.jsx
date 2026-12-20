@@ -20,11 +20,12 @@ import {
   Send,
   TriangleAlert,
 } from 'lucide-react'
-import { facilities, services, clock, labels, MIN, closeTime } from './model.mjs'
-import { scheduleGap } from './trip.mjs'
-import { Badge, Modal, age, icons, Call } from './ui'
-import { request } from './useBoard'
-import { summarize, metrics, checks, csvReport, turnaround } from './operations.mjs'
+import { facilities, services, clock, labels, MIN, closeTime, activeHold } from '../../main/model.mjs'
+import { scheduleGap } from '../walk-in-cutoff/trip.mjs'
+import { Badge, Modal, age, icons, Call } from '../../main/ui'
+import { holdText } from '../staff-quick-updates/hold.mjs'
+import { request } from '../../main/useBoard'
+import { summarize, metrics, checks, csvReport, turnaround } from '../../main/operations.mjs'
 
 export function CityLogin({ close, done }) {
   const [pin, setPin] = useState('')
@@ -116,7 +117,8 @@ function AccessReview({ rows, online, now, chooseRow }) {
     report.state === 'on' &&
     report.cutoffAt &&
     now < report.cutoffAt + 120 * MIN &&
-    row.level !== 6
+    row.level !== 6 &&
+    !activeHold(report, now)
   return (
     <section className="panel accessReview">
       <div>
@@ -553,6 +555,9 @@ export default function City({ board, back, notify }) {
                 Registration cutoff ·{' '}
                 {active.report.cutoff ? clock(active.report.cutoff) : 'Unconfirmed'}
               </span>
+              {active.level === 5 && activeHold(active.report, now) && (
+                <span>Walk-ins · {holdText(activeHold(active.report, now))}</span>
+              )}
               <span>
                 Visit feedback · {active.feedback.yes} matched, {active.feedback.no} disagreed
               </span>

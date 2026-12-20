@@ -12,8 +12,8 @@ import {
   X,
   Info,
 } from 'lucide-react'
-import { clock, closeTime, services, MIN, needsDoctor } from './model.mjs'
-import { names, words } from './ui'
+import { clock, closeTime, services, MIN, needsDoctor } from '../../main/model.mjs'
+import { names, words } from '../../main/ui'
 
 export function Cutoff({ r, t }) {
   return (

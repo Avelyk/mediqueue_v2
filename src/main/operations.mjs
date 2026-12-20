@@ -1,4 +1,4 @@
-import { facilities, services, status, labels, clock, MIN } from './model.mjs'
+import { facilities, services, status, labels, clock, MIN, activeHold } from './model.mjs'
 
 export const checks = {
   pending: 'Confirm today’s service',
@@ -84,23 +84,29 @@ function log(ops, row, action, at, fromCrowd) {
   ops.log.length = Math.min(ops.log.length, 500)
 }
 export function recordChange(ops, row, next, patch, at) {
-  const verified = patch.state === 'off' || (next.state === 'on' && patch.crowd != null)
+  const verified = patch.state === 'off' || !!patch.hold || (next.state === 'on' && patch.crowd != null)
   const name =
     patch.state === 'off'
       ? 'Marked unavailable'
-      : patch.crowd != null
-        ? labels[patch.crowd]
-        : patch.state === 'on'
-          ? 'Confirmed service'
-          : 'doctor' in patch
-            ? next.doctor
-              ? 'Doctor in'
-              : 'Doctor unconfirmed'
-            : 'cutoff' in patch
-              ? next.cutoff
-                ? 'Registration cutoff ' + clock(next.cutoff)
-                : 'Cleared registration cutoff'
-              : 'Edited public note'
+      : 'hold' in patch
+        ? patch.hold
+          ? patch.hold.kind === 'full'
+            ? 'Marked full'
+            : 'Temporarily closed'
+          : 'Accepting walk-ins again'
+        : patch.crowd != null
+          ? labels[patch.crowd]
+          : patch.state === 'on'
+            ? 'Confirmed service'
+            : 'doctor' in patch
+              ? next.doctor
+                ? 'Doctor in'
+                : 'Doctor unconfirmed'
+              : 'cutoff' in patch
+                ? next.cutoff
+                  ? 'Registration cutoff ' + clock(next.cutoff)
+                  : 'Cleared registration cutoff'
+                : 'Edited public note'
   // Keep the previous fresh band so even the first change of a shift is traceable.
   const prior = status(row.facility, row.service, row.report, at)
   log(ops, row, name, at, patch.crowd != null && prior < 3 ? prior : null)
@@ -130,6 +136,7 @@ export function csvReport(rows, date, now) {
     'Unreviewed mismatches',
     'Walk-in cutoff',
     'Cutoff reported at',
+    'Walk-in pause',
   ]
   const records = rows.map((r) => [
     date,
@@ -148,6 +155,7 @@ export function csvReport(rows, date, now) {
     r.feedback.unverified,
     r.report.cutoff ? clock(r.report.cutoff) : '',
     r.report.cutoffAt ? clock(r.report.cutoffAt) : '',
+    { full: 'Full', closed: 'Temporarily closed' }[activeHold(r.report, now)?.kind] || '',
   ])
   return (
     '\uFEFF' +

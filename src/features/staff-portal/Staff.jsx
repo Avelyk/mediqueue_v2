@@ -9,12 +9,13 @@ import {
   ListChecks,
   LockKeyhole,
 } from 'lucide-react'
-import { services, facilities, draft, status, closeTime, clock, labels, MIN } from './model.mjs'
-import { Modal, icons, Badge, langs, age } from './ui'
-import { checks } from './operations.mjs'
+import { services, facilities, draft, status, closeTime, clock, labels, MIN, activeHold } from '../../main/model.mjs'
+import { Modal, icons, Badge, langs, age } from '../../main/ui'
+import { checks } from '../../main/operations.mjs'
 import { BellRing, ShieldCheck } from 'lucide-react'
-import { request } from './useBoard'
-import ShiftHandoff from './ShiftHandoff'
+import { request } from '../../main/useBoard'
+import QuickUpdates from '../staff-quick-updates/QuickUpdates'
+import ShiftHandoff from '../shift-handoff/ShiftHandoff'
 
 export function Login({ close, done, pending }) {
   const [error, setError] = useState('')
@@ -322,6 +323,7 @@ export default function Staff({ board, back, notify }) {
         {Object.keys(f.seed).map((s) => {
           const r = local[s],
             level = status(f, s, r, now),
+            held = activeHold(r, now),
             Icon = icons[s]
           return (
             <section key={s} id={'desk-' + s} className="staffCard" tabIndex={-1}>
@@ -342,13 +344,22 @@ export default function Staff({ board, back, notify }) {
               </div>
               {level !== 6 && (
                 <>
+                  {r.state === 'on' && (
+                    <QuickUpdates
+                      r={r}
+                      now={now}
+                      name={services[s]}
+                      end={closeTime(f, s)}
+                      publish={(patch) => publish(s, patch)}
+                    />
+                  )}
                   <div className="staffControls">
                     <button
-                      className={'btn ' + (r.state === 'on' ? 'selected' : '')}
+                      className={'btn ' + (r.state === 'on' && !held ? 'selected' : '')}
                       onClick={() => publish(s, { state: 'on' })}
                     >
                       <Check />
-                      {r.state === 'on' ? 'Confirmed today' : 'Confirm today'}
+                      {r.state === 'on' && !held ? 'Confirmed today' : 'Confirm today'}
                     </button>
                     <button
                       className={'btn ' + (r.state === 'off' ? 'negative' : '')}
@@ -477,7 +488,7 @@ export default function Staff({ board, back, notify }) {
           >
             <p>
               {services[modal.s]} ends at {clock(closeTime(f, modal.s))}. Set the time when the desk
-              stops accepting new walk-ins today. If full now, mark the service unavailable.
+              stops accepting new walk-ins today. If full now, close this and use Mark full.
             </p>
             <label>
               Register before (demo time, now {clock(now)})

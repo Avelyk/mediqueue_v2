@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto'
-import { clock, closeTime, facilities, labels, MIN, status } from './model.mjs'
+import { activeHold, clock, closeTime, facilities, labels, MIN, status } from '../../main/model.mjs'
 
 const bands = labels.slice(0, 3)
 const actions = new Set([
   'Confirmed service',
   'Marked unavailable',
+  'Marked full',
+  'Temporarily closed',
+  'Accepting walk-ins again',
   'Requested verification',
   'Verification completed',
   'Cleared registration cutoff',
@@ -40,6 +43,7 @@ export function handoffSnapshot(db, id, now) {
       level,
       closesAt,
       cutoff: report.cutoff ?? null,
+      hold: activeHold(report, now),
       crowdAt: level < 3 ? report.crowdAt : null,
       expiresAt:
         level < 3

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import test from 'node:test'
-import { seed } from '../src/model.mjs'
+import { seed } from '../src/main/model.mjs'
 
 test(
   'Staff handoff endpoint scopes requests, rejects stale generations and never publishes',

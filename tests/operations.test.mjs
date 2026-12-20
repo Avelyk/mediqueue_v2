@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { seed, MIN, START, applyUpdate } from '../src/model.mjs'
+import { seed, MIN, START, applyUpdate } from '../src/main/model.mjs'
 import {
   summarize,
   emptyOperations,
@@ -10,7 +10,7 @@ import {
   recordChange,
   csvReport,
   turnaround,
-} from '../src/operations.mjs'
+} from '../src/main/operations.mjs'
 
 function setup() {
   const data = seed()

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createHandoffAssistant } from '../gemini.mjs'
-import { handoffFacts, handoffSnapshot } from '../src/handoff.mjs'
-import { applyUpdate, MIN, seed, START } from '../src/model.mjs'
-import { emptyOperations, recordChange, requestCheck, summarize } from '../src/operations.mjs'
+import { createHandoffAssistant } from '../src/features/shift-handoff/gemini.mjs'
+import { handoffFacts, handoffSnapshot } from '../src/features/shift-handoff/handoff.mjs'
+import { applyUpdate, MIN, seed, START } from '../src/main/model.mjs'
+import { emptyOperations, recordChange, requestCheck, summarize } from '../src/main/operations.mjs'
 
 const setup = () => ({ start: 1, data: seed(), ops: emptyOperations() })
 function change(db, patch, at) {

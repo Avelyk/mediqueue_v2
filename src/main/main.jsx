@@ -31,28 +31,37 @@ import {
   places,
   clock,
   closeTime,
+  activeHold,
   distance,
   match,
   status,
   needsDoctor,
 } from './model.mjs'
+import PlanB, { PlanBLine } from '../features/plan-b/PlanB'
+import { planB } from '../features/plan-b/plan-b.mjs'
+import BeforeYouGo from '../features/before-you-go/BeforeYouGo'
+import { SaveButton, SavedStrip, useSavedClinics } from '../features/saved-clinics/SavedClinics'
+import CareCircle from '../features/care-circle/CareCircle'
+import { linkedClinic } from '../features/care-circle/share.mjs'
+import BookingLink from '../features/booking-links/BookingLink'
+import { holdText } from '../features/staff-quick-updates/hold.mjs'
 import { Badge, Modal, Directions, Call, age, icons, langs, names, words } from './ui'
 import { useBoard } from './useBoard'
-import City, { CityLogin } from './City'
-import { Visit, CheckVisit } from './Visit'
-import { Landmark, FileDown } from 'lucide-react'
-import Staff, { Login } from './Staff'
+import City, { CityLogin } from '../features/city-dashboard/City'
+import { Visit, CheckVisit } from '../features/visit-summary/Visit'
+import { Landmark, FileDown, HeartHandshake } from 'lucide-react'
+import Staff, { Login } from '../features/staff-portal/Staff'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/newsreader'
 import './style.css'
-import PublicBoard from './PublicBoard'
-import './board.css'
-import './city.css'
+import PublicBoard from '../features/public-display/PublicBoard'
+import '../features/public-display/board.css'
+import '../features/city-dashboard/city.css'
 import './care.css'
 import './finder.css'
-import WalkInCutoff, { Cutoff, TripBar, TripLine, DeskTime } from './WalkInCutoff'
-import { canSuggest, emptyPlan, withTrip } from './trip.mjs'
-import './cutoff.css'
+import WalkInCutoff, { Cutoff, TripBar, TripLine, DeskTime } from '../features/walk-in-cutoff/WalkInCutoff'
+import { canSuggest, emptyPlan, withTrip } from '../features/walk-in-cutoff/trip.mjs'
+import '../features/walk-in-cutoff/cutoff.css'
 
 const regular = { type: 'all', confirmed: false, available: false, doctor: false }
 const km = (n) => Math.max(0.1, n).toFixed(1) + ' km'
@@ -100,7 +109,7 @@ function App() {
     requestAnimationFrame(() => tripBar.current?.querySelector('.compareLink')?.focus())
   }
   const [service, setService] = useState('general')
-  const [saved, setSaved] = useState(() => JSON.parse(localStorage.favorites || '[]'))
+  const [saved, toggleSaved] = useSavedClinics()
   const [place, locate] = useState('Cagayan de Oro')
   const [gps, setGps] = useState(null)
   const [query, write] = useState('')
@@ -116,7 +125,9 @@ function App() {
     if (!snap || launched.current) return
     launched.current = true
     const entry = new URLSearchParams(window.location.search)
-    if (entry.has('cutoff') || entry.has('abot')) {
+    const clinic = linkedClinic(window.location.search, facilities)
+    if (clinic) openClinic(clinic)
+    else if (entry.has('cutoff') || entry.has('abot')) {
       setPlan({ minutes: '', desks: { carmen: '75', borja: '90' } })
       setView('cutoff')
     } else if (entry.has('city')) {
@@ -182,6 +193,7 @@ function App() {
     )
 
   const current = rows.find((f) => f.id === modal?.id)
+  const backupPlan = current && planB(current, rows, now)
   const confirmed = t('Confirmed today', 'Kumpirmado ngayon', 'Kumpirmado karon')
   const doctor = t('Doctor in', 'May doktor', 'Naay doktor')
   const unknown = t('Doctor unconfirmed', 'Di tiyak ang doktor', 'Wala pay kumpirmasyon sa doktor')
@@ -234,27 +246,20 @@ function App() {
     if (modal?.suggestion || modal === 'unknown' || (!modal && window.innerWidth <= 700)) showResults()
   }
   function toggle(id) {
-    const next = saved.includes(id) ? saved.filter((x) => x !== id) : [...saved, id]
-    setSaved(next)
-    localStorage.favorites = JSON.stringify(next)
     notify(
-      next.includes(id)
+      toggleSaved(id)
         ? t('Facility saved', 'Na-save', 'Na-save')
         : t('Removed from saved', 'Inalis sa naka-save', 'Gitangtang sa gi-save'),
     )
   }
   function saveButton(f) {
-    const on = saved.includes(f.id)
-    return (
-      <button
-        className={'iconBtn save ' + (on ? 'on' : '')}
-        aria-pressed={on}
-        aria-label={(on ? 'Unsave ' : 'Save ') + f.name}
-        onClick={() => toggle(f.id)}
-      >
-        <Bookmark fill={on ? 'currentColor' : 'none'} />
-      </button>
-    )
+    return <SaveButton f={f} on={saved.includes(f.id)} toggle={toggle} />
+  }
+  // Shared links and saved clinics may point at a place without the chosen service.
+  function openClinic(id) {
+    const { seed } = facilities.find((f) => f.id === id)
+    if (!(service in seed)) setService(Object.keys(seed)[0])
+    show({ id })
   }
   function submit(e) {
     e.preventDefault()
@@ -353,17 +358,19 @@ function App() {
   const statusLine = (f) =>
     f.level === 6
       ? t('Closed for today', 'Sarado na', 'Sirado na')
-      : f.r.cutoff && now >= f.r.cutoff
-        ? t('Registration ended', 'Tapos na ang rehistro', 'Humana ang pagparehistro')
-        : f.level === 5
-          ? t('Not available today', 'Wala ngayon', 'Wala karon')
-          : f.level === 4
-            ? t('Scheduled, not confirmed', 'Naka-iskedyul pa lang', 'Gieskedyul pa lang')
-            : f.r.doctor
-              ? doctor
-              : !needsDoctor(service)
-                ? confirmed
-                : unknown
+      : f.level === 5 && activeHold(f.r, now)
+        ? holdText(activeHold(f.r, now), t)
+        : f.r.cutoff && now >= f.r.cutoff
+          ? t('Registration ended', 'Tapos na ang rehistro', 'Humana ang pagparehistro')
+          : f.level === 5
+            ? t('Not available today', 'Wala ngayon', 'Wala karon')
+            : f.level === 4
+              ? t('Scheduled, not confirmed', 'Naka-iskedyul pa lang', 'Gieskedyul pa lang')
+              : f.r.doctor
+                ? doctor
+                : !needsDoctor(service)
+                  ? confirmed
+                  : unknown
   const hours = (f) =>
     f.level >= 5 ? (
       t('Check schedule', 'Iskedyul', 'Iskedyul')
@@ -517,6 +524,13 @@ function App() {
                 {found}
               </button>
               <h1>{t('Saved facilities', 'Mga naka-save na pasilidad', 'Mga gi-save nga pasilidad')}</h1>
+              <p>
+                {t(
+                  'Saved in this browser. No account needed.',
+                  'Naka-save sa browser na ito. Walang account na kailangan.',
+                  'Gi-save ani nga browser. Dili kinahanglan og account.',
+                )}
+              </p>
             </section>
           )}
           <section ref={results} tabIndex={-1} className="wrap results">
@@ -540,6 +554,19 @@ function App() {
                 )
               })}
             </div>
+            {snap && (
+              <SavedStrip
+                title={
+                  bookmarks
+                    ? t('Saved, other services', 'Naka-save, ibang serbisyo', 'Gi-save, laing serbisyo')
+                    : t('Your usual clinics', 'Mga suki mong klinika', 'Imong naandang klinika')
+                }
+                ids={bookmarks ? saved.filter((id) => !rows.some((f) => f.id === id)) : saved}
+                data={snap.data}
+                open={openClinic}
+                {...{ service, now, t, lang }}
+              />
+            )}
             {snap && (list.length > 0 || pair) && (
               <div ref={tripBar}>
                 <TripBar
@@ -680,6 +707,7 @@ function App() {
                   </div>
                   {saveButton(f)}
                   <TripLine f={f} t={t} edit={() => show({ id: f.id, editTime: true })} />
+                  <PlanBLine plan={planB(f, rows, now)} open={(id) => show({ id })} km={km} t={t} />
                   {f.level < 6 && f.r.notes.some(Boolean) && (
                     <div className="noteText">{f.r.notes[lang] || f.r.notes.find(Boolean)}</div>
                   )}
@@ -1041,7 +1069,10 @@ function App() {
           back={() => show({ id: current.id })}
         />
       )}
-      {current && !modal.visit && (
+      {current && modal.share && (
+        <CareCircle f={current} t={t} close={close} back={() => show({ id: current.id })} />
+      )}
+      {current && !modal.visit && !modal.share && (
         <Modal key={current.id + service} wide title={current.name} close={close}>
           <div className="stack">
             <div className="space">
@@ -1092,7 +1123,8 @@ function App() {
               editTime={modal.editTime}
               compare={() => compare(current.id)}
             />
-            {online && [2, 5, 6].includes(current.level) && alternatives(current)}
+            <PlanB plan={backupPlan} open={(id) => show({ id })} {...{ km, t, lang }} />
+            {online && !backupPlan && current.level === 2 && alternatives(current)}
             <p>
               {warning}{' '}
               {t(
@@ -1105,6 +1137,17 @@ function App() {
               <Call full f={current} t={t} />
               <Directions full f={current} t={t} />
             </div>
+            <button className="visitAction" onClick={() => show({ id: current.id, share: true })}>
+              <HeartHandshake />
+              {t(
+                'Care Circle: share with a caregiver',
+                'Care Circle: ibahagi sa kasama',
+                'Care Circle: ipaambit sa kauban',
+              )}
+              <ChevronRight />
+            </button>
+            <BeforeYouGo key={service} f={current} {...{ service, t, lang }} />
+            <BookingLink f={current} {...{ service, t, lang }} />
             <button className="visitAction" onClick={() => show({ id: current.id, visit: true })}>
               <FileDown />
               {t('Save a visit summary', 'I-save ang buod', 'I-save ang sumaryo')}
@@ -1213,7 +1256,7 @@ function App() {
           <div className="stack">
             <p>
               {t(
-                'No patient account needed. Searches and location stay in memory. This browser saves your bookmarks and language. Directions open Google Maps. Staff reports are stored on this computer.',
+                'No patient account needed. Searches and location stay in memory. This browser saves your bookmarks and language. Care Circle messages contain only clinic details and links. Directions open Google Maps. Staff reports are stored on this computer.',
                 'Walang account. Hindi iniimbak ang lokasyon o paghahanap. Nasa browser ang wika at mga naka-save na pasilidad. Sa Google Maps bubukas ang direksyon.',
                 'Dili kinahanglan og account. Dili tipigan ang lokasyon ug pagpangita. Sa browser ang pinulongan ug gi-save nga mga pasilidad. Google Maps para sa direksyon.',
               )}

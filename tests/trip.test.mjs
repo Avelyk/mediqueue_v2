@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { tripCheck, scheduleGap, emptyPlan, withTrip, canSuggest } from '../src/trip.mjs'
-import { seed, facilities, services, MIN, START, applyUpdate, status } from '../src/model.mjs'
+import { tripCheck, scheduleGap, emptyPlan, withTrip, canSuggest } from '../src/features/walk-in-cutoff/trip.mjs'
+import { seed, facilities, services, MIN, START, applyUpdate, status } from '../src/main/model.mjs'
 const r = seed().carmen.general
 const f = facilities[0]
 test('Finder estimates use the selected service and individual desk edits', () => {

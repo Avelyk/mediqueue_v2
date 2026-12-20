@@ -1,0 +1,19 @@
+.booking {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.booking h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.booking h3 svg {
+  width: 21px;
+  color: var(--teal);
+}
+.booking .line {
+  flex-wrap: wrap;
+}

@@ -11,15 +11,15 @@ Find services at hospitals and health centers in Cagayan de Oro, check doctor av
 
 The compiled site is included. No dependency installation is required to run it. Only the optional Gemini shift summary needs an API key.
 
-Try **Dental** to compare facilities or **View ER hospitals** to see emergency contacts. Phone links dial real numbers. Use the [demo walkthrough](DEMO.md) to explore the staff and city views.
+Try **Dental** to compare facilities or **View ER hospitals** to see emergency contacts. Phone links dial real numbers. Use the [demo walkthrough](docs/DEMO.md) to explore the staff and city views.
 
 ## Walk-in Cutoff Check
 
-A short line can still mean a wasted trip if registration ends before a family arrives. MediQueue compares the traveler’s estimated arrival with the walk-in cutoff that staff report for each service. Families can check another desk before paying the fare. See [the problem, solution and two-trip example](WALK-IN-CUTOFF.md#the-problem).
+A short line can still mean a wasted trip if registration ends before a family arrives. MediQueue compares the traveler’s estimated arrival with the walk-in cutoff that staff report for each service. Families can check another desk before paying the fare. See [the problem, solution and two-trip example](docs/WALK-IN-CUTOFF.md#the-problem).
 
 Launch **Start MediQueue.cmd** and choose a travel time below the service tabs. Each facility shows an estimated arrival and how it compares with registration. Choose **Edit trip** to change one desk, or **Compare trips** for a printable comparison in the same results. Estimates stay in this tab. Changing the starting area clears them. A shared estimate replaces previous per-desk times. Saved or shared visit summaries include your entered trip time.
 
-For a separate pitch rehearsal with example trips already entered, double-click **Start Cutoff Demo.cmd** on [port 4323](http://127.0.0.1:4323/?cutoff). It uses an in-memory board. Open [the cutoff check walkthrough](WALK-IN-CUTOFF.md) for PINs and staff controls. An untouched sample board from before the feature was added loads fresh examples. Older edited reports without cutoffs still require staff updates.
+For a separate pitch rehearsal with example trips already entered, double-click **Start Cutoff Demo.cmd** on [port 4323](http://127.0.0.1:4323/?cutoff). It uses an in-memory board. Open [the cutoff check walkthrough](docs/WALK-IN-CUTOFF.md) for PINs and staff controls. An untouched sample board from before the feature was added loads fresh examples. Older edited reports without cutoffs still require staff updates.
 
 MediQueue helps families in Cagayan de Oro check a walk-in service before leaving home. This is a local demonstration. The facilities and directory contacts are real. **All schedules, services, doctor attendance, notes and crowd reports are examples.** Do not use these reports to make care decisions. Calls and Google Maps links open real destinations. Avoid placing test calls.
 
@@ -51,7 +51,7 @@ The server reuses an unchanged draft for up to five minutes in memory. Changes t
 
 [Patient finder](http://127.0.0.1:4322/) needs no sign-in. [City dashboard](http://127.0.0.1:4322/?city) uses demo PIN **7310**. [Staff portal](http://127.0.0.1:4322/?staff) uses **2468**. For a wall monitor, open [Public display](http://127.0.0.1:4322/?display) in a dedicated browser profile signed out of both staff roles. It rotates every 15 seconds. Print captures the selected service and demo time.
 
-See [the 90-second demo and pilot pitch](DEMO.md) for a rehearsable story that connects all three views.
+See [the 90-second demo and pilot pitch](docs/DEMO.md) for a rehearsable story that connects all three views.
 
 ## Two-minute walkthrough
 
@@ -60,6 +60,33 @@ See [the 90-second demo and pilot pitch](DEMO.md) for a rehearsable story that c
 3. Open the same URL in a second tab. In **Staff portal**, choose **Carmen Health Center** and use the shared demo PIN **2468**. Use **For staff** on desktop or the menu on phones to reach the staff portal and city dashboard. The language selector stays in the header.
 4. Set the general consultation crowd to **Very busy**. Switch to the patient tab to see the new report. Open **Draft from a message** and try “Wala si doc karon, balik ugma”. Inspect the three notes before publishing.
 5. To start over, choose **Reset demo** at the bottom of **City dashboard**. This clears all six sample facility boards, same-day activity, follow-up requests and feedback. Sign out of each role when finished.
+
+## Newest features
+
+| Feature | Where to see it | Folder in `src/features` |
+| --- | --- | --- |
+| **Plan B** | Choose **75 min** under the service tabs, or mark a service full. A green Plan B line appears. | `plan-b` |
+| **Before You Go** | Open any facility’s **Details**. | `before-you-go` |
+| **Saved Clinics** | Use a bookmark. **Your usual clinics** appears above the results. | `saved-clinics` |
+| **Care Circle** | **Details → Care Circle**, under Call and Directions | `care-circle` |
+| **Booking links** | **Details → Book ahead** | `booking-links` |
+| **Staff quick updates** | **Staff portal**, at the top of each service card | `staff-quick-updates` |
+
+Entrances and checklists are examples. Edit them in `before-you-go/guide.mjs` after a clinic confirms them. Booking pages are in `booking-links/booking.mjs`. Only J.R. Borja (e-Konsulta instructions) and Maria Reyna (doctor scheduling) had an official page when checked on December 20, 2026. The other facilities show a prompt to call.
+
+**Mark full** lasts for the rest of the demo day. **Close temporarily** can reopen by itself. Both keep the cutoff, doctor and regular hours, so **Accept walk-ins again** restores the report. Either one answers a pending city check.
+
+## Folder layout
+
+```text
+server.mjs, launch.mjs   Local server and launcher
+src/main/                Main files: the patient page, shared rules, shared UI and base styles
+src/features/            One folder per feature, with its screen, rules and styles together
+docs/                    Demo script, cutoff guide and product review
+tests/                   Automated checks
+public/                  Images
+dist/                    Built site (generated by npm run build)
+```
 
 ## Implementation
 
@@ -74,13 +101,13 @@ See [the 90-second demo and pilot pitch](DEMO.md) for a rehearsable story that c
 
 Every facility and service combination counts once. The coverage number divides running services with a report less than two hours old by all running services. The visits metric divides matches by all answers. Visitors have no account and their responses are unverified. Repeated responses are possible. Missing data appears as a dash. These metrics describe the simulated day only.
 
-The follow-up list prioritizes discrepancies, missing confirmations, outdated crowd reports and very busy services. A new crowd report or a closure from that desk can resolve a request. A note edit alone cannot. The median time to respond covers resolved requests only. Very busy services can still appear under Review after verification. These are distinct from unanswered requests. The service filter changes the matrix only. CSV always exports all 34 service reports, including aggregate feedback and excluding notes.
+The follow-up list prioritizes discrepancies, missing confirmations, outdated crowd reports and very busy services. A new crowd report or a closure from that desk can resolve a request. A note edit alone cannot. The median time to respond covers resolved requests only. Very busy services can still appear under Review after verification. These are distinct from unanswered requests. The service filter changes the matrix only. CSV always exports all 34 service reports, including aggregate feedback and any walk-in pause, and excluding notes.
 
 A voluntary response sends the selected facility, service, report version, demo day and yes or no. The local file holds counts, the latest flag time, the daily requests and up to 500 recent activity entries. No patient name or identifier is required. Avoid entering private information. Downloaded summaries can include the chosen service, public notes, contact details and directions. Keep them private. Recheck before traveling because saved files cannot receive changes.
 
 ## Development
 
-Run `npm ci` to install the locked build dependencies if needed. Run `npm test` for model and API checks and `npm run build` after editing the UI. Tests simulate Gemini responses without an API key or external calls. Restart the server after editing server code or the shared service model. The `dist` folder contains the compiled frontend. Keep `server.mjs`, `launch.mjs`, `gemini.mjs` and the `src` folder with it.
+Run `npm ci` to install the locked build dependencies if needed. Run `npm test` for model and API checks and `npm run build` after editing the UI. Tests simulate Gemini responses without an API key or external calls. Restart the server after editing server code or the shared service model. The `dist` folder contains the compiled frontend. Keep `server.mjs`, `launch.mjs` and the `src` folder with it.
 
-See [Product review and pilot assumptions](PRODUCT-REVIEW.md) for the proposal decisions, unresolved research and directory sources.
+See [Product review and pilot assumptions](docs/PRODUCT-REVIEW.md) for the proposal decisions, unresolved research and directory sources.
 

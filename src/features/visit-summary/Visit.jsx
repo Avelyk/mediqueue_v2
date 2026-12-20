@@ -11,11 +11,12 @@ import {
   Clock3,
   Phone,
 } from 'lucide-react'
-import { request } from './useBoard'
-import { clock, closeTime, MIN } from './model.mjs'
-import { Modal, names, words, Badge } from './ui'
-import { tripSummary, TripLine } from './WalkInCutoff'
-import { canSuggest } from './trip.mjs'
+import { request } from '../../main/useBoard'
+import { activeHold, clock, closeTime, MIN } from '../../main/model.mjs'
+import { Modal, names, words, Badge } from '../../main/ui'
+import { tripSummary, TripLine } from '../walk-in-cutoff/WalkInCutoff'
+import { holdText } from '../staff-quick-updates/hold.mjs'
+import { canSuggest } from '../walk-in-cutoff/trip.mjs'
 
 const responses = new Map()
 export function CheckVisit({ current, service, t, board }) {
@@ -116,6 +117,7 @@ export function Visit({ current, service, rows, lang, t, board, close, back, typ
       tripSummary(f, t),
       words[lang][f.level] +
         (f.level < 3 ? ' · ' + t('Reported', 'Iniulat', 'Giulat') + ' ' + clock(f.r.crowdAt) : ''),
+      f.level === 5 && activeHold(f.r, now) ? holdText(activeHold(f.r, now), t) : '',
       f.level < 4 && f.r.doctor ? t('Doctor in', 'May doktor', 'Naay doktor') : '',
       f.level < 4
         ? t('Service hours end at ', 'Serbisyo hanggang ', 'Serbisyo hangtod ') +

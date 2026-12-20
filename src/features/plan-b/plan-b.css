@@ -1,0 +1,46 @@
+.planBLine {
+  grid-column: 1/-1;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #e9f6ef;
+  color: #045e4d;
+  font-size: 14px;
+}
+.planBLine small {
+  display: block;
+  color: inherit;
+}
+.planBLine > svg:last-child {
+  margin-left: auto;
+}
+.planBLine:hover {
+  background: #dcf0e6;
+}
+.planB {
+  padding: 16px;
+  border-radius: 14px;
+  background: #e9f6ef;
+}
+.planB h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--teal);
+}
+.planB > p {
+  margin-top: 6px;
+}
+.planB .option {
+  border-color: #cfe5da;
+}
+/* On narrow layouts the action buttons stay above the suggestion. */
+@media (max-width: 1030px) {
+  .card:has(.planBLine) .cardFoot {
+    order: 1;
+  }
+  .card:has(.planBLine) :is(.planBLine, .noteText) {
+    order: 2;
+  }
+}

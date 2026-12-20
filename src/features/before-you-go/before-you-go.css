@@ -1,0 +1,25 @@
+.beforeGo {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.beforeGo > div {
+  display: flex;
+  gap: 12px;
+}
+.beforeGo > div > svg {
+  width: 21px;
+  color: var(--teal);
+}
+.beforeGo > div > div {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  justify-items: start;
+  font-size: 15px;
+}
+.beforeGo label.check {
+  font-weight: 500;
+}

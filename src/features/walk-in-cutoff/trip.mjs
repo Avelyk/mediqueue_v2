@@ -1,4 +1,4 @@
-import { MIN, status, closeTime, needsDoctor } from './model.mjs'
+import { MIN, activeHold, status, closeTime, needsDoctor } from '../../main/model.mjs'
 
 export const emptyPlan = { minutes: '', desks: {} }
 
@@ -29,7 +29,7 @@ export function tripCheck(f, service, now, minutes, online) {
   const freshUntil = Math.min((r.cutoffAt ?? 0) + 120 * MIN, (r.crowdAt ?? 0) + 120 * MIN)
   const result = (reason) => ({ reason, arrival, freshUntil })
   if (!online) return result('offline')
-  if (level === 6 || r.state === 'off') return result('off')
+  if (level === 6 || r.state === 'off' || activeHold(r, now)) return result('off')
   if (r.state !== 'on' || !r.cutoff || !r.cutoffAt || r.cutoff > closeTime(f, service))
     return result('unknown')
   if (now >= r.cutoff) return result('ended')
