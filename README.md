@@ -5,7 +5,7 @@ Find services at hospitals and health centers in Cagayan de Oro, check doctor av
 ## Quick start
 
 1. Install [Node.js](https://nodejs.org/) 22.12 or newer.
-2. [Download the ZIP](https://github.com/EthanKhanUzeeee/InnovateHack-Beta/archive/refs/heads/main.zip) and extract it.
+2. [Download the ZIP](https://github.com/Avelyk/mediqueue_v2/archive/refs/heads/version-2-of-v2.zip) and extract it.
 3. On Windows, double-click **Start MediQueue.cmd**. On macOS or Linux, open a terminal in the extracted folder and run `node server.mjs`.
 4. Open [MediQueue](http://127.0.0.1:4322/) on the same computer. Keep the server running while you use the app.
 
